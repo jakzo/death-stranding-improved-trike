@@ -1,0 +1,2 @@
+#pragma once
+#define TRIKE_BUILD_VERSION "@MOD_BUILD_NUMBER@"

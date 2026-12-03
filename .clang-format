@@ -1,0 +1,15 @@
+BasedOnStyle: LLVM
+IndentWidth: 4
+ColumnLimit: 100
+AllowShortFunctionsOnASingleLine: Empty
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+BreakBeforeBraces: Attach
+SortIncludes: CaseSensitive
+IncludeCategories:
+  - Regex: '^<windows\.h>$'
+    Priority: -10
+  - Regex: '^<(psapi|sddl|xinput)\.h>$'
+    Priority: -9
+  - Regex: '.*'
+    Priority: 2

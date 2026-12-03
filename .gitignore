@@ -1,0 +1,15 @@
+/build*/
+/dist/
+/bin/
+__pycache__/
+*.py[cod]
+*.log
+*.pdb
+*.obj
+*.lib
+*.exp
+*.dll
+*.exe
+CMakeUserPresets.json
+.vs/
+/AGENTS.md

@@ -1,0 +1,82 @@
+name: Build and release
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Audit source
+        run: python tools/audit.py
+      - name: Configure
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: cmake -S . -B build -A x64 "-DMOD_BUILD_NUMBER=$env:BUILD_NUMBER"
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Package and verify
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: python tools/package.py --build-dir build --config Release --version "$env:BUILD_NUMBER"
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+        with:
+          name: mod-${{ github.run_number }}
+          path: |
+            dist/*.zip
+            dist/*.sha256
+          if-no-files-found: error
+          retention-days: 14
+  release:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          name: mod-${{ github.run_number }}
+          path: dist
+      - name: Publish numbered release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BUILD_NUMBER: ${{ github.run_number }}
+          SOURCE_COMMIT: ${{ github.sha }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = $env:BUILD_NUMBER
+          $release = gh release view $version --json isDraft,targetCommitish 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            $existing = $release | ConvertFrom-Json
+            if ($existing.targetCommitish -ne $env:SOURCE_COMMIT) { throw 'Version belongs to a different commit' }
+            if (-not $existing.isDraft) { Write-Host "Release $version is already published"; exit 0 }
+          } else {
+            gh release create $version --target $env:SOURCE_COMMIT --title "Build $version" --notes "Windows x64 mod, built and tested from $env:SOURCE_COMMIT. See the README for setup and supported game build." --draft
+            if ($LASTEXITCODE -ne 0) { throw 'Draft release creation failed' }
+          }
+          $assets = @(Get-ChildItem -LiteralPath dist -File | ForEach-Object { $_.FullName })
+          gh release upload $version @assets --clobber
+          if ($LASTEXITCODE -ne 0) { throw 'Release upload failed' }
+          gh release edit $version --draft=false
+          if ($LASTEXITCODE -ne 0) { throw 'Release publication failed' }

@@ -1,0 +1,23 @@
+#include <winver.h>
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION 0,0,@MOD_VERSION_HIGH@,@MOD_VERSION_LOW@
+PRODUCTVERSION 0,0,@MOD_VERSION_HIGH@,@MOD_VERSION_LOW@
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_DLL
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904b0"
+    BEGIN
+      VALUE "CompanyName", "jakzo\0"
+      VALUE "FileDescription", "Improved trike physics and runtime tools\0"
+      VALUE "FileVersion", "@MOD_BUILD_NUMBER@\0"
+      VALUE "ProductName", "Improved Trike Physics\0"
+      VALUE "ProductVersion", "@MOD_BUILD_NUMBER@\0"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END
