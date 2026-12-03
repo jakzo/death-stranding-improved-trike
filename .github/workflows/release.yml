@@ -44,6 +44,7 @@ jobs:
             dist/*.sha256
           if-no-files-found: error
           retention-days: 14
+          overwrite: true
   release:
     needs: build
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
