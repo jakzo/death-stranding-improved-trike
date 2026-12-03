@@ -39,7 +39,9 @@ a centered 16:9 canvas on taller displays. To omit it:
 The host and small native dispatchers stay loaded until game exit. Stock restores
 native trike handling. Restarting the game removes the runtime hooks; no game files
 are installed or patched on disk. Do not combine this with an older experimental
-`avrt.dll` proxy or another mod hooking the same vehicle functions.
+`avrt.dll` proxy or another mod hooking the same vehicle functions. The launcher
+checks for the old game-local proxy before attaching. If it is already loaded,
+disable it in the game folder and restart the game, then run the launcher again.
 
 ## Build
 

@@ -40,6 +40,23 @@ def modules(handle):
         yield address, Path(path.value)
 
 
+def preflight(pid):
+    """Reject the obsolete game-local proxy before installing another set of hooks."""
+    handle = checked(open_process(0x410, False, pid))
+    try:
+        loaded = list(modules(handle))
+        game = next((path for _, path in loaded if path.name.lower() == "ds.exe"), None)
+        if game is None:
+            raise ValueError("Target must be ds.exe")
+        if any(path.name.lower() == "avrt.dll" and path.parent == game.parent
+               for _, path in loaded):
+            raise RuntimeError(
+                "The old game-local AVRT.dll mod is already loaded. Disable that proxy "
+                "and restart the game before starting this mod; its hooks cannot be safely replaced live.")
+    finally:
+        close(handle)
+
+
 def attach(pid, dll):
     if c.sizeof(c.c_void_p) != 8:
         raise RuntimeError("Use 64-bit Python")
@@ -140,13 +157,15 @@ def command(pid, arguments):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("pid", type=int, help="running ds.exe process ID")
-    parser.add_argument("command", help="check, attach, status, load, reload, unload, call or run")
+    parser.add_argument("command", help="preflight, check, attach, status, load, reload, unload, call or run")
     parser.add_argument("arguments", nargs="*")
     args = parser.parse_args()
     if args.pid <= 0:
         parser.error("PID must be positive")
     try:
-        if args.command == "attach":
+        if args.command == "preflight":
+            preflight(args.pid)
+        elif args.command == "attach":
             if len(args.arguments) != 1:
                 parser.error("attach requires an absolute host DLL path")
             attach(args.pid, args.arguments[0])

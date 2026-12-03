@@ -16,6 +16,7 @@ function Invoke-ModClient {
     & python $client $GameProcessId @Arguments
     if ($LASTEXITCODE -ne 0) { throw "Mod command failed: $($Arguments[0])" }
 }
+Invoke-ModClient preflight
 & python $client $GameProcessId check
 if ($LASTEXITCODE -ne 0) {
     Invoke-ModClient attach (Join-Path $BinDirectory 'DSDevHost.dll')
